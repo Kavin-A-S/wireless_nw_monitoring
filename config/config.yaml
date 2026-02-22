@@ -1,0 +1,102 @@
+# ============================================================
+# AI Agent Wireless Network Monitoring Framework - Configuration
+# ============================================================
+
+general:
+  project_name: "WirelessGuard AI"
+  version: "1.0.0"
+  monitoring_interval: 30        # seconds between monitoring cycles
+  data_retention_days: 7
+  log_level: "INFO"
+  workspace_dir: "/home/kali/Documents/wireless project"
+
+# Network interface configuration
+network:
+  monitor_interface: "wlan0mon"  # Monitor mode interface
+  managed_interface: "wlan0"     # Managed mode interface
+  target_channel: null           # null = all channels
+  hop_channels: true
+
+# Kismet configuration
+kismet:
+  enabled: true
+  api_url: "http://localhost:2501"
+  api_key: "DC9979BD0CA40CA08D6986A1D27C8B19"
+  poll_interval: 15              # seconds
+  log_dir: "/home/kali/Documents/wireless project/data/kismet"
+  capture_types:
+    - "wifi"
+
+# Wireshark/TShark configuration
+wireshark:
+  enabled: true
+  capture_interface: "wlan0mon"
+  capture_duration: 10           # seconds per capture cycle
+  max_packets: 1000              # max packets per capture
+  display_filter: ""
+  output_dir: "/home/kali/Documents/wireless project/data/wireshark"
+  protocols_of_interest:
+    - "eapol"
+    - "deauth"
+    - "beacon"
+    - "probe"
+    - "dns"
+    - "http"
+    - "arp"
+
+# Aircrack-ng configuration
+aircrack:
+  enabled: true
+  scan_duration: 15              # seconds per scan
+  output_dir: "/home/kali/Documents/wireless project/data/aircrack"
+  check_encryption: true
+  target_bssids: []              # empty = all discovered
+
+# AI Agent configuration
+agent:
+  llm_provider: "gemini"          # Google Gemini API
+  llm_model: "gemini-2.0-flash"   # Fast, capable model
+  temperature: 0.3
+  max_tokens: 2048
+  context_window: 8192
+  memory_size: 50                # number of events to keep in memory
+  reasoning_depth: "detailed"    # brief, detailed, comprehensive
+
+# Anomaly detection thresholds
+anomaly_detection:
+  new_device_alert: true
+  deauth_threshold: 5            # deauth frames in window
+  deauth_window: 60              # seconds
+  weak_encryption_alert: true    # Alert on WEP/Open networks
+  signal_anomaly_threshold: 20   # dBm change threshold
+  rogue_ap_detection: true
+  evil_twin_detection: true
+  beacon_flood_threshold: 100    # beacons per second
+  unusual_traffic_threshold: 1000 # packets per minute
+  known_networks:                # Trusted networks
+    - ssid: "LabNetwork"
+      bssid: ""
+      encryption: "WPA2"
+
+# Alerting configuration
+alerting:
+  console_alerts: true
+  file_alerts: true
+  alert_log: "/home/kali/Documents/wireless project/logs/alerts.log"
+  severity_levels:
+    - "INFO"
+    - "WARNING"  
+    - "CRITICAL"
+  alert_cooldown: 300            # seconds before re-alerting same issue
+
+# Dashboard configuration
+dashboard:
+  enabled: true
+  host: "0.0.0.0"
+  port: 5000
+  debug: false
+  refresh_interval: 10           # seconds
+  max_events_display: 100
+  auth_enabled: false
+  username: "admin"
+  password: "wirelessguard"

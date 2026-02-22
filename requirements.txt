@@ -1,0 +1,32 @@
+# ============================================================
+# WirelessGuard AI — Python Dependencies
+# ============================================================
+# Install: pip install -r requirements.txt
+# Tested on Python 3.13 / Kali Linux 2025+
+# ============================================================
+
+# ---- Google Gemini SDK (AI agent + NL query) ----
+google-genai>=1.0.0
+
+# ---- Web dashboard ----
+flask>=3.0.0
+flask-socketio>=5.3.0
+gevent>=23.9.0
+gevent-websocket>=0.10.1
+
+# ---- HTTP clients ----
+requests>=2.31.0
+httpx>=0.25.0
+
+# ---- Configuration & environment ----
+pyyaml>=6.0
+python-dotenv>=1.0.0
+
+# ---- PDF report generation ----
+reportlab>=4.0.0
+
+# ---- Terminal UI & logging ----
+rich>=13.0.0
+
+# ---- System monitoring ----
+psutil>=5.9.0

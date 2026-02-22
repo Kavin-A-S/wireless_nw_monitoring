@@ -1,0 +1,63 @@
+# ============================================================
+# WirelessGuard AI — .gitignore
+# ============================================================
+
+# ---- Environment & secrets ----
+.env
+.env.*
+!.env.example
+
+# ---- Python ----
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+*.egg
+dist/
+build/
+*.whl
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# ---- Data & runtime ----
+data/
+logs/
+*.pcap
+*.pcapng
+*.cap
+*.csv
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# ---- Generated reports ----
+reports/*.pdf
+
+# ---- OS files ----
+.DS_Store
+Thumbs.db
+desktop.ini
+*~
+*.swp
+*.swo
+
+# ---- IDE / editor ----
+.vscode/
+.idea/
+*.code-workspace
+*.sublime-project
+*.sublime-workspace
+
+# ---- Aircrack / Kismet temp files ----
+*.kismet
+*.netxml
+*.nettxt
+*.log.csv
+*.log.kismet
+replay_*.cap

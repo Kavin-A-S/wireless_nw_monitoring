@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WirelessGuard AI - Network Security Monitor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <!-- Top Header Bar -->
+    <header class="topbar">
+        <div class="topbar-brand">
+            <i class="fas fa-shield-halved brand-icon"></i>
+            <div>
+                <h1>WirelessGuard AI</h1>
+                <span class="brand-sub">AI-Powered Wireless Security Monitor</span>
+            </div>
+        </div>
+        <nav class="topbar-nav">
+            <a href="#" class="nav-link active" data-page="overview"><i class="fas fa-gauge-high"></i> Overview</a>
+            <a href="#" class="nav-link" data-page="devices"><i class="fas fa-network-wired"></i> Devices</a>
+            <a href="#" class="nav-link" data-page="alerts"><i class="fas fa-bell"></i> Alerts <span class="nav-badge" id="navAlertBadge">0</span></a>
+            <a href="#" class="nav-link" data-page="ai-insights"><i class="fas fa-robot"></i> AI Insights</a>
+            <a href="#" class="nav-link" data-page="encryption"><i class="fas fa-lock"></i> Encryption</a>
+            <a href="#" class="nav-link" data-page="analytics"><i class="fas fa-chart-area"></i> Analytics</a>
+            <a href="#" class="nav-link" data-page="query"><i class="fas fa-comments"></i> Query</a>
+            <a href="#" class="nav-link" data-page="response"><i class="fas fa-shield-virus"></i> Response <span class="nav-badge nav-badge-response" id="navPendingBadge" style="display:none">0</span></a>
+            <a href="#" class="nav-link" data-page="system"><i class="fas fa-server"></i> System</a>
+        </nav>
+        <div class="topbar-status">
+            <span class="conn-indicator" id="connectionStatus">
+                <span class="conn-dot"></span>
+                <span id="statusText">Connecting</span>
+            </span>
+            <span class="last-update" id="lastUpdate">--:--:--</span>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <!-- ============================================================ -->
+        <!-- PAGE: Overview -->
+        <!-- ============================================================ -->
+        <section class="page active" id="page-overview">
+            <!-- Risk Banner -->
+            <div class="risk-banner" id="riskBanner">
+                <div class="risk-banner-left">
+                    <div class="risk-label">Current Risk Level</div>
+                    <div class="risk-value" id="riskLevel">--</div>
+                </div>
+                <div class="risk-banner-right">
+                    <div class="risk-summary" id="riskSummary">Initializing system...</div>
+                </div>
+            </div>
+
+            <!-- Metric Cards Row -->
+            <div class="metrics-row">
+                <div class="metric-card">
+                    <div class="metric-icon"><i class="fas fa-wifi"></i></div>
+                    <div class="metric-body">
+                        <div class="metric-value" id="apCount">--</div>
+                        <div class="metric-label">Access Points</div>
+                        <div class="metric-detail" id="apDetail">Scanning...</div>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon"><i class="fas fa-laptop"></i></div>
+                    <div class="metric-body">
+                        <div class="metric-value" id="clientCount">--</div>
+                        <div class="metric-label">Connected Clients</div>
+                        <div class="metric-detail" id="clientDetail">Detecting...</div>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon"><i class="fas fa-triangle-exclamation"></i></div>
+                    <div class="metric-body">
+                        <div class="metric-value" id="alertCount">--</div>
+                        <div class="metric-label">Active Alerts</div>
+                        <div class="metric-detail" id="alertDetail">Monitoring...</div>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon"><i class="fas fa-magnifying-glass-chart"></i></div>
+                    <div class="metric-body">
+                        <div class="metric-value" id="findingsCount">--</div>
+                        <div class="metric-label">Security Findings</div>
+                        <div class="metric-detail" id="findingsDetail">Analyzing...</div>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon"><i class="fas fa-arrows-rotate"></i></div>
+                    <div class="metric-body">
+                        <div class="metric-value" id="cycleCount">--</div>
+                        <div class="metric-label">Analysis Cycle</div>
+                        <div class="metric-detail" id="cycleDetail">Waiting...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Overview Charts Row -->
+            <div class="grid-2col">
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-chart-pie"></i> Encryption Distribution</h3>
+                    </div>
+                    <div class="card-body chart-wrap">
+                        <canvas id="encryptionChartOverview"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-chart-line"></i> Risk History</h3>
+                    </div>
+                    <div class="card-body chart-wrap">
+                        <canvas id="riskHistoryChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Alerts + Top Findings -->
+            <div class="grid-2col">
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-bell"></i> Recent Alerts</h3>
+                        <a href="#" class="card-link" data-page="alerts">View All &rarr;</a>
+                    </div>
+                    <div class="card-body" id="recentAlerts">
+                        <div class="empty-state">No alerts yet</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-lightbulb"></i> Top Recommendations</h3>
+                    </div>
+                    <div class="card-body" id="topRecommendations">
+                        <div class="empty-state">Waiting for analysis...</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- PAGE: Devices -->
+        <!-- ============================================================ -->
+        <section class="page" id="page-devices">
+            <div class="page-title">
+                <h2><i class="fas fa-network-wired"></i> Discovered Devices &amp; Networks</h2>
+                <span class="page-subtitle" id="devicesSummary">Scanning...</span>
+            </div>
+
+            <!-- Device Metric Cards -->
+            <div class="metrics-row metrics-compact">
+                <div class="metric-card mini">
+                    <div class="metric-body">
+                        <div class="metric-value" id="devTotalAPs">--</div>
+                        <div class="metric-label">Access Points</div>
+                    </div>
+                </div>
+                <div class="metric-card mini">
+                    <div class="metric-body">
+                        <div class="metric-value" id="devTotalClients">--</div>
+                        <div class="metric-label">Clients</div>
+                    </div>
+                </div>
+                <div class="metric-card mini">
+                    <div class="metric-body">
+                        <div class="metric-value" id="devKnownNets">--</div>
+                        <div class="metric-label">Known Networks</div>
+                    </div>
+                </div>
+                <div class="metric-card mini">
+                    <div class="metric-body">
+                        <div class="metric-value" id="devUnknownNets">--</div>
+                        <div class="metric-label">Unknown Networks</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Networks Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-wifi"></i> Discovered Networks</h3>
+                    <div class="table-controls">
+                        <input type="text" class="table-search" id="networkSearch" placeholder="Search networks...">
+                    </div>
+                </div>
+                <div class="card-body table-wrap">
+                    <table class="data-table" id="networksTable">
+                        <thead>
+                            <tr>
+                                <th>SSID</th>
+                                <th>BSSID</th>
+                                <th>Channel</th>
+                                <th>Encryption</th>
+                                <th>Signal</th>
+                                <th>Clients</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="networksTableBody">
+                            <tr><td colspan="7" class="empty-state">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Client Associations -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-laptop"></i> Client Associations</h3>
+                </div>
+                <div class="card-body table-wrap">
+                    <table class="data-table" id="clientsTable">
+                        <thead>
+                            <tr>
+                                <th>Client MAC</th>
+                                <th>Connected AP</th>
+                                <th>Signal</th>
+                                <th>Packets</th>
+                                <th>Probing For</th>
+                            </tr>
+                        </thead>
+                        <tbody id="clientsTableBody">
+                            <tr><td colspan="5" class="empty-state">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Signal Strength Chart -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-signal"></i> Signal Strength Distribution</h3>
+                </div>
+                <div class="card-body chart-wrap chart-wide">
+                    <canvas id="signalChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- PAGE: Alerts -->
+        <!-- ============================================================ -->
+        <section class="page" id="page-alerts">
+            <div class="page-title">
+                <h2><i class="fas fa-bell"></i> Security Alerts</h2>
+                <span class="page-subtitle" id="alertsPageSummary">Monitoring...</span>
+            </div>
+
+            <!-- Alert Severity Breakdown -->
+            <div class="metrics-row metrics-compact">
+                <div class="metric-card mini severity-critical-card">
+                    <div class="metric-body">
+                        <div class="metric-value" id="alertsCritical">0</div>
+                        <div class="metric-label">Critical</div>
+                    </div>
+                </div>
+                <div class="metric-card mini severity-high-card">
+                    <div class="metric-body">
+                        <div class="metric-value" id="alertsHigh">0</div>
+                        <div class="metric-label">High</div>
+                    </div>
+                </div>
+                <div class="metric-card mini severity-medium-card">
+                    <div class="metric-body">
+                        <div class="metric-value" id="alertsMedium">0</div>
+                        <div class="metric-label">Medium</div>
+                    </div>
+                </div>
+                <div class="metric-card mini severity-low-card">
+                    <div class="metric-body">
+                        <div class="metric-value" id="alertsLow">0</div>
+                        <div class="metric-label">Low</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alert Trend Chart -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-chart-bar"></i> Findings by Severity</h3>
+                </div>
+                <div class="card-body chart-wrap">
+                    <canvas id="findingsSeverityChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Alert List -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-list"></i> All Active Alerts</h3>
+                </div>
+                <div class="card-body" id="fullAlertsList">
+                    <div class="empty-state">No alerts</div>
+                </div>
+            </div>
+
+            <!-- Findings Breakdown -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-search"></i> Security Findings Detail</h3>
+                </div>
+                <div class="card-body" id="fullFindingsList">
+                    <div class="empty-state">No findings yet</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- PAGE: AI Insights -->
+        <!-- ============================================================ -->
+        <section class="page" id="page-ai-insights">
+            <div class="page-title">
+                <h2><i class="fas fa-robot"></i> AI Agent Analysis</h2>
+                <div class="title-badges">
+                    <span class="badge-pill" id="llmBadge"><i class="fas fa-microchip"></i> LLM</span>
+                    <span class="badge-pill accent" id="modelBadge">--</span>
+                </div>
+            </div>
+
+            <!-- AI Executive Summary -->
+            <div class="card highlight-card">
+                <div class="card-header">
+                    <h3><i class="fas fa-file-lines"></i> Executive Summary</h3>
+                    <span class="cycle-badge" id="aiCycleBadge">Cycle --</span>
+                </div>
+                <div class="card-body" id="execSummary">
+                    <div class="empty-state">Awaiting first analysis cycle...</div>
+                </div>
+            </div>
+
+            <!-- AI Detailed Insights -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-brain"></i> AI Detailed Analysis</h3>
+                </div>
+                <div class="card-body ai-analysis-body" id="aiDetailedInsights">
+                    <div class="empty-state">Waiting for LLM analysis...</div>
+                </div>
+            </div>
+
+            <!-- Recommendations -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-lightbulb"></i> AI Recommendations</h3>
+                </div>
+                <div class="card-body" id="fullRecommendations">
+                    <div class="empty-state">Waiting for analysis...</div>
+                </div>
+            </div>
+
+            <!-- Analysis Performance -->
+            <div class="grid-2col">
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-clock"></i> Analysis Performance</h3>
+                    </div>
+                    <div class="card-body chart-wrap">
+                        <canvas id="analysisTimeChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-chart-area"></i> Findings Trend</h3>
+                    </div>
+                    <div class="card-body chart-wrap">
+                        <canvas id="findingsTrendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- PAGE: Encryption Analysis -->
+        <!-- ============================================================ -->
+        <section class="page" id="page-encryption">
+            <div class="page-title">
+                <h2><i class="fas fa-lock"></i> Encryption Analysis</h2>
+                <span class="page-subtitle" id="encryptionSummaryText">Analyzing network encryption...</span>
+            </div>
+
+            <!-- Encryption Score -->
+            <div class="metrics-row metrics-compact">
+                <div class="metric-card mini">
+                    <div class="metric-body">
+                        <div class="metric-value color-green" id="encSecure">0</div>
+                        <div class="metric-label">Secure (WPA2/WPA3)</div>
+                    </div>
+                </div>
+                <div class="metric-card mini">
+                    <div class="metric-body">
+                        <div class="metric-value color-yellow" id="encWeak">0</div>
+                        <div class="metric-label">Weak (WPA/WEP)</div>
+                    </div>
+                </div>
+                <div class="metric-card mini">
+                    <div class="metric-body">
+                        <div class="metric-value color-red" id="encOpen">0</div>
+                        <div class="metric-label">Open / None</div>
+                    </div>
+                </div>
+                <div class="metric-card mini">
+                    <div class="metric-body">
+                        <div class="metric-value" id="encScore">--</div>
+                        <div class="metric-label">Security Score</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="grid-2col">
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-chart-pie"></i> Encryption Protocol Distribution</h3>
+                    </div>
+                    <div class="card-body chart-wrap chart-tall">
+                        <canvas id="encryptionDetailChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-chart-bar"></i> Encryption by Network</h3>
+                    </div>
+                    <div class="card-body chart-wrap chart-tall">
+                        <canvas id="encryptionBarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Weak Networks Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-exclamation-triangle"></i> Vulnerable Networks</h3>
+                </div>
+                <div class="card-body table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Network (SSID)</th>
+                                <th>BSSID</th>
+                                <th>Encryption</th>
+                                <th>Vulnerability</th>
+                                <th>Risk</th>
+                                <th>Recommendation</th>
+                            </tr>
+                        </thead>
+                        <tbody id="weakNetworksTableBody">
+                            <tr><td colspan="6" class="empty-state">No vulnerable networks detected</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Encryption Insights -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-shield-halved"></i> Encryption Security Insights</h3>
+                </div>
+                <div class="card-body" id="encryptionInsights">
+                    <div class="empty-state">Analyzing encryption protocols...</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- PAGE: Analytics (Historical / Overall Analysis) -->
+        <!-- ============================================================ -->
+        <section class="page" id="page-analytics">
+            <div class="page-title">
+                <h2><i class="fas fa-chart-area"></i> Overall Analytics</h2>
+                <span class="page-subtitle" id="analyticsSummary">Cumulative data across all sessions — powered by SQLite</span>
+            </div>
+
+            <!-- Lifetime Stats Row -->
+            <div class="metrics-row">
+                <div class="metric-card">
+                    <div class="metric-icon" style="background:rgba(6,182,212,.1);color:var(--cyan)"><i class="fas fa-arrows-rotate"></i></div>
+                    <div class="metric-body">
+                        <div class="metric-value" id="histCycles">--</div>
+                        <div class="metric-label">Total Cycles</div>
+                        <div class="metric-detail" id="histCyclesDetail">All time</div>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon" style="background:rgba(168,85,247,.1);color:var(--purple)"><i class="fas fa-magnifying-glass-chart"></i></div>
+                    <div class="metric-body">
+                        <div class="metric-value" id="histFindings">--</div>
+                        <div class="metric-label">Total Findings</div>
+                        <div class="metric-detail" id="histFindingsDetail">--</div>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon" style="background:rgba(239,68,68,.1);color:var(--red)"><i class="fas fa-bell"></i></div>
+                    <div class="metric-body">
+                        <div class="metric-value" id="histAlerts">--</div>
+                        <div class="metric-label">Total Alerts</div>
+                        <div class="metric-detail" id="histAlertsDetail">All time</div>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon" style="background:rgba(16,185,129,.1);color:var(--green)"><i class="fas fa-wifi"></i></div>
+                    <div class="metric-body">
+                        <div class="metric-value" id="histUniqueAPs">--</div>
+                        <div class="metric-label">Unique APs Seen</div>
+                        <div class="metric-detail" id="histUniqueClients">-- clients</div>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon" style="background:rgba(234,179,8,.1);color:var(--yellow)"><i class="fas fa-clock"></i></div>
+                    <div class="metric-body">
+                        <div class="metric-value" id="histAvgDuration">--</div>
+                        <div class="metric-label">Avg Analysis Time</div>
+                        <div class="metric-detail" id="histLLMUsage">-- LLM</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Risk Distribution + Severity Distribution -->
+            <div class="grid-2col">
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-chart-pie"></i> Overall Risk Distribution</h3>
+                    </div>
+                    <div class="card-body chart-wrap chart-tall">
+                        <canvas id="histRiskDistChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-chart-pie"></i> Overall Severity Distribution</h3>
+                    </div>
+                    <div class="card-body chart-wrap chart-tall">
+                        <canvas id="histSevDistChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Historical Risk Timeline -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-chart-line"></i> Risk &amp; Findings Over All Cycles</h3>
+                </div>
+                <div class="card-body chart-wrap chart-tall">
+                    <canvas id="histRiskTimelineChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Severity Over Time + Device Count Over Time -->
+            <div class="grid-2col">
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-layer-group"></i> Severity Trend Over Time</h3>
+                    </div>
+                    <div class="card-body chart-wrap chart-tall">
+                        <canvas id="histSevTimeChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-network-wired"></i> Devices Discovered Per Cycle</h3>
+                    </div>
+                    <div class="card-body chart-wrap chart-tall">
+                        <canvas id="histDevicesTimeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Encryption Over Time -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-lock"></i> Encryption Protocols Over Time</h3>
+                </div>
+                <div class="card-body chart-wrap chart-tall">
+                    <canvas id="histEncTimeChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Top Finding Types + Top Devices -->
+            <div class="grid-2col">
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-ranking-star"></i> Top Finding Types (All Time)</h3>
+                    </div>
+                    <div class="card-body chart-wrap chart-tall">
+                        <canvas id="histTopFindingsChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-trophy"></i> Most Seen Access Points</h3>
+                    </div>
+                    <div class="card-body table-wrap" style="max-height:340px;overflow-y:auto">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>SSID</th>
+                                    <th>MAC</th>
+                                    <th>Encryption</th>
+                                    <th>Times Seen</th>
+                                    <th>First Seen</th>
+                                    <th>Last Seen</th>
+                                </tr>
+                            </thead>
+                            <tbody id="histTopDevicesBody">
+                                <tr><td colspan="6" class="empty-state">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Session History -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-history"></i> Session History</h3>
+                </div>
+                <div class="card-body table-wrap" style="max-height:340px;overflow-y:auto">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Start</th>
+                                <th>End</th>
+                                <th>Cycles</th>
+                                <th>Findings</th>
+                                <th>Anomalies</th>
+                                <th>Alerts</th>
+                                <th>Risk</th>
+                            </tr>
+                        </thead>
+                        <tbody id="histSessionsBody">
+                            <tr><td colspan="7" class="empty-state">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Historical Alerts -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-bell"></i> All Historical Alerts</h3>
+                </div>
+                <div class="card-body" id="histAlertsList" style="max-height:400px;overflow-y:auto">
+                    <div class="empty-state">Loading...</div>
+                </div>
+            </div>
+
+            <!-- DB Info -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-database"></i> Database Info</h3>
+                </div>
+                <div class="card-body">
+                    <div class="grid-2col-info">
+                        <div class="info-row"><span class="info-label">Database Path</span><span class="info-val" id="dbPath">--</span></div>
+                        <div class="info-row"><span class="info-label">Database Size</span><span class="info-val" id="dbSize">--</span></div>
+                        <div class="info-row"><span class="info-label">First Record</span><span class="info-val" id="dbFirstSeen">--</span></div>
+                        <div class="info-row"><span class="info-label">Last Record</span><span class="info-val" id="dbLastSeen">--</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- PAGE: Natural Language Query (ChatGPT-style) -->
+        <!-- ============================================================ -->
+        <section class="page" id="page-query">
+            <div class="chat-layout">
+                <!-- Chat History Sidebar -->
+                <div class="chat-sidebar" id="chatSidebar">
+                    <div class="chat-sidebar-header">
+                        <h3><i class="fas fa-comments"></i> Chats</h3>
+                        <div class="chat-sidebar-actions">
+                            <button class="chat-new-btn" onclick="startNewChat()" title="New chat">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                            <button class="chat-new-btn" onclick="toggleChatSidebar()" title="Close sidebar">
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="chat-sidebar-list" id="chatSessionList">
+                        <div class="empty-state" style="padding:20px;font-size:.78rem">No conversations yet</div>
+                    </div>
+                </div>
+
+                <!-- Sidebar reopen button (visible when sidebar collapsed) -->
+                <button class="chat-sidebar-open-btn" id="chatSidebarOpenBtn" onclick="toggleChatSidebar()" title="Open chat history">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+
+                <!-- Main Chat Area -->
+                <div class="chat-main">
+                    <!-- Chat Messages -->
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="chat-welcome" id="chatWelcome">
+                            <div class="chat-welcome-icon"><i class="fas fa-robot"></i></div>
+                            <h2>WirelessGuard AI</h2>
+                            <p>Your intelligent wireless security assistant. Ask me anything — from data queries and network analysis to security concepts and best practices.</p>
+                            <div class="chat-suggestions" id="chatSuggestions">
+                                <div class="chat-suggestion-card" onclick="setQuery('Hi! What can you help me with?')">
+                                    <i class="fas fa-hand-wave" style="color:var(--yellow)"></i>
+                                    <span>Get started</span>
+                                </div>
+                                <div class="chat-suggestion-card" onclick="setQuery('What are the most common finding types?')">
+                                    <i class="fas fa-chart-bar"></i>
+                                    <span>Top finding types</span>
+                                </div>
+                                <div class="chat-suggestion-card" onclick="setQuery('Show me all critical severity findings')">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    <span>Critical findings</span>
+                                </div>
+                                <div class="chat-suggestion-card" onclick="setQuery('Explain what a rogue AP attack is and how to defend against it')">
+                                    <i class="fas fa-shield-alt"></i>
+                                    <span>Security concepts</span>
+                                </div>
+                                <div class="chat-suggestion-card" onclick="setQuery('What is the risk level trend over time?')">
+                                    <i class="fas fa-chart-line"></i>
+                                    <span>Risk trend</span>
+                                </div>
+                                <div class="chat-suggestion-card" onclick="setQuery('Give me a security assessment summary of my network')">
+                                    <i class="fas fa-clipboard-check"></i>
+                                    <span>Network assessment</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chat Input Bar -->
+                    <div class="chat-input-bar">
+                        <div class="chat-input-wrap">
+                            <textarea id="nlQueryInput" class="chat-textarea" rows="1" placeholder="Ask anything about wireless security..." onkeydown="handleChatKeydown(event)"></textarea>
+                            <button class="chat-send-btn" id="nlQueryBtn" onclick="submitNLQuery()" title="Send">
+                                <i class="fas fa-arrow-up"></i>
+                            </button>
+                        </div>
+                        <div class="chat-input-hint">Press Enter to send, Shift+Enter for new line</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- PAGE: Response Engine -->
+        <!-- ============================================================ -->
+        <section class="page" id="page-response">
+            <div class="page-title">
+                <h2><i class="fas fa-shield-virus"></i> Autonomous Response Engine</h2>
+                <span class="page-subtitle" id="responseSummaryText">Auto-resolves non-critical threats • Requires approval for critical actions</span>
+            </div>
+
+            <!-- Response Stats -->
+            <div class="metrics-row metrics-compact">
+                <div class="metric-card mini">
+                    <div class="metric-body">
+                        <div class="metric-value" id="respTotal">0</div>
+                        <div class="metric-label">Total Actions</div>
+                    </div>
+                </div>
+                <div class="metric-card mini severity-high-card">
+                    <div class="metric-body">
+                        <div class="metric-value" id="respPending">0</div>
+                        <div class="metric-label">Pending Approval</div>
+                    </div>
+                </div>
+                <div class="metric-card mini">
+                    <div class="metric-body">
+                        <div class="metric-value color-green" id="respAutoResolved">0</div>
+                        <div class="metric-label">Auto-Resolved</div>
+                    </div>
+                </div>
+                <div class="metric-card mini">
+                    <div class="metric-body">
+                        <div class="metric-value color-red" id="respFailed">0</div>
+                        <div class="metric-label">Failed</div>
+                    </div>
+                </div>
+                <div class="metric-card mini">
+                    <div class="metric-body">
+                        <div class="metric-value" id="respDenied">0</div>
+                        <div class="metric-label">Denied</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pending Approval -->
+            <div class="card" id="pendingActionsCard">
+                <div class="card-header">
+                    <h3><i class="fas fa-exclamation-triangle"></i> Actions Pending Approval</h3>
+                    <span class="pending-count-badge" id="pendingCountBadge">0</span>
+                </div>
+                <div class="card-body" id="pendingActionsList">
+                    <div class="empty-state">No actions pending approval — all clear</div>
+                </div>
+            </div>
+
+            <!-- Blocked MACs & Rate Limited -->
+            <div class="grid-2col">
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-ban"></i> Blocked MACs</h3>
+                    </div>
+                    <div class="card-body" id="blockedMacsList">
+                        <div class="empty-state">No MACs blocked</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-gauge-simple"></i> Rate Limited</h3>
+                    </div>
+                    <div class="card-body" id="rateLimitedList">
+                        <div class="empty-state">No rate limiting active</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action History -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-list-check"></i> Action History</h3>
+                </div>
+                <div class="card-body table-wrap" style="max-height:400px;overflow-y:auto">
+                    <table class="data-table" id="actionHistoryTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Type</th>
+                                <th>Target</th>
+                                <th>Severity</th>
+                                <th>Status</th>
+                                <th>Result</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="actionHistoryBody">
+                            <tr><td colspan="7" class="empty-state">No actions yet</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- PDF Report Generation -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-file-pdf"></i> Security Report</h3>
+                </div>
+                <div class="card-body" style="text-align:center;padding:24px">
+                    <p style="color:var(--text-secondary);margin-bottom:16px">Generate a comprehensive PDF security report with all findings, device inventory, encryption analysis, response actions, and recommendations.</p>
+                    <button class="report-btn" id="generateReportBtn" onclick="generatePDFReport()">
+                        <i class="fas fa-file-pdf"></i> Generate PDF Report
+                    </button>
+                    <div id="reportStatus" style="margin-top:12px;font-size:.8rem;color:var(--text-muted)"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- PAGE: System -->
+        <!-- ============================================================ -->
+        <section class="page" id="page-system">
+            <div class="page-title">
+                <h2><i class="fas fa-server"></i> System Status</h2>
+                <span class="page-subtitle">Collector and agent health monitoring</span>
+            </div>
+
+            <!-- Collector Cards -->
+            <div class="grid-3col">
+                <div class="card collector-card" id="kismetCard">
+                    <div class="card-header">
+                        <h3><i class="fas fa-satellite-dish"></i> Kismet</h3>
+                        <span class="status-pill" id="kismetPill">--</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="collector-stats">
+                            <div class="coll-stat"><span class="coll-label">Collections</span><span class="coll-val" id="kismetCollections">--</span></div>
+                            <div class="coll-stat"><span class="coll-label">Last Duration</span><span class="coll-val" id="kismetDuration">--</span></div>
+                            <div class="coll-stat"><span class="coll-label">Errors</span><span class="coll-val" id="kismetErrors">--</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card collector-card" id="wiresharkCard">
+                    <div class="card-header">
+                        <h3><i class="fas fa-magnifying-glass"></i> Wireshark</h3>
+                        <span class="status-pill" id="wiresharkPill">--</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="collector-stats">
+                            <div class="coll-stat"><span class="coll-label">Collections</span><span class="coll-val" id="wiresharkCollections">--</span></div>
+                            <div class="coll-stat"><span class="coll-label">Last Duration</span><span class="coll-val" id="wiresharkDuration">--</span></div>
+                            <div class="coll-stat"><span class="coll-label">Errors</span><span class="coll-val" id="wiresharkErrors">--</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card collector-card" id="aircrackCard">
+                    <div class="card-header">
+                        <h3><i class="fas fa-tower-broadcast"></i> Aircrack-ng</h3>
+                        <span class="status-pill" id="aircrackPill">--</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="collector-stats">
+                            <div class="coll-stat"><span class="coll-label">Collections</span><span class="coll-val" id="aircrackCollections">--</span></div>
+                            <div class="coll-stat"><span class="coll-label">Last Duration</span><span class="coll-val" id="aircrackDuration">--</span></div>
+                            <div class="coll-stat"><span class="coll-label">Errors</span><span class="coll-val" id="aircrackErrors">--</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Agent Status -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-robot"></i> AI Agent</h3>
+                    <span class="status-pill" id="agentPill">--</span>
+                </div>
+                <div class="card-body">
+                    <div class="grid-2col-info">
+                        <div class="info-row"><span class="info-label">LLM Model</span><span class="info-val" id="sysLLMModel">--</span></div>
+                        <div class="info-row"><span class="info-label">LLM Available</span><span class="info-val" id="sysLLMAvail">--</span></div>
+                        <div class="info-row"><span class="info-label">Total Cycles</span><span class="info-val" id="sysCycles">--</span></div>
+                        <div class="info-row"><span class="info-label">Known Devices</span><span class="info-val" id="sysKnownDevices">--</span></div>
+                        <div class="info-row"><span class="info-label">Known Networks</span><span class="info-val" id="sysKnownNetworks">--</span></div>
+                        <div class="info-row"><span class="info-label">Memory Events</span><span class="info-val" id="sysMemoryEvents">--</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Anomaly Detector -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-binoculars"></i> Anomaly Detector</h3>
+                </div>
+                <div class="card-body">
+                    <div class="grid-2col-info" id="detectorStats">
+                        <div class="info-row"><span class="info-label">Total Anomalies</span><span class="info-val" id="detTotal">--</span></div>
+                        <div class="info-row"><span class="info-label">Scans Run</span><span class="info-val" id="detScans">--</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <span>WirelessGuard AI v1.0.0 &mdash; AI Agent Wireless Network Monitoring Framework</span>
+        <span>Kismet &bull; Aircrack-ng &bull; Wireshark &bull; Gemini 2.0 Flash</span>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
